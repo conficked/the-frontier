@@ -1,0 +1,304 @@
+{
+  "additional_boss": {
+    "actor": "Mushroom",
+    "role": "woodland Spore Sovereign",
+    "status": "reserved"
+  },
+  "characters": [
+    {
+      "actor": "Archer",
+      "function": "Fenn / woodland scout",
+      "pack": "pack01-full",
+      "role": "refuge_or_future_campaign",
+      "status": "opening_reachable"
+    },
+    {
+      "actor": "Armored Axeman",
+      "function": "future castle guard or training opponent",
+      "pack": "pack01-full",
+      "role": "castle_or_grave",
+      "status": "reserved"
+    },
+    {
+      "actor": "Armored Orc",
+      "function": "woodland ridge guard",
+      "pack": "pack01-full",
+      "role": "woodland",
+      "status": "opening_reachable"
+    },
+    {
+      "actor": "Armored Skeleton",
+      "function": "future castle armored guard",
+      "pack": "pack01-full",
+      "role": "castle",
+      "status": "reserved"
+    },
+    {
+      "actor": "Bat",
+      "function": "future woodland roots / cave flier",
+      "pack": "pack01-full",
+      "role": "woodland",
+      "status": "reserved"
+    },
+    {
+      "actor": "Elite Orc",
+      "function": "future optional woodland elite",
+      "pack": "pack01-full",
+      "role": "woodland",
+      "status": "reserved"
+    },
+    {
+      "actor": "Greatsword Skeleton",
+      "function": "future castle elite",
+      "pack": "pack01-full",
+      "role": "castle",
+      "status": "reserved"
+    },
+    {
+      "actor": "Knight",
+      "function": "opening player / Warrior class",
+      "pack": "pack01-full",
+      "role": "refuge_or_future_campaign",
+      "status": "opening_reachable"
+    },
+    {
+      "actor": "Knight Templar",
+      "function": "future refuge trainer",
+      "pack": "pack01-full",
+      "role": "refuge_or_future_campaign",
+      "status": "reserved"
+    },
+    {
+      "actor": "Lancer",
+      "function": "future refuge guard",
+      "pack": "pack01-full",
+      "role": "refuge_or_future_campaign",
+      "status": "reserved"
+    },
+    {
+      "actor": "Necromancer",
+      "function": "future castle or grave encounter",
+      "pack": "pack01-full",
+      "role": "castle_or_grave",
+      "status": "reserved"
+    },
+    {
+      "actor": "Orc",
+      "function": "woodland road patrol",
+      "pack": "pack01-full",
+      "role": "woodland",
+      "status": "opening_reachable"
+    },
+    {
+      "actor": "Orc rider",
+      "function": "future woodland mounted pursuit",
+      "pack": "pack01-full",
+      "role": "woodland",
+      "status": "reserved"
+    },
+    {
+      "actor": "Priest",
+      "function": "Iren / refuge healer",
+      "pack": "pack01-full",
+      "role": "refuge_or_future_campaign",
+      "status": "opening_reachable"
+    },
+    {
+      "actor": "Skeleton",
+      "function": "future castle patrol",
+      "pack": "pack01-full",
+      "role": "castle",
+      "status": "reserved"
+    },
+    {
+      "actor": "Skeleton Archer",
+      "function": "future castle ranged guard",
+      "pack": "pack01-full",
+      "role": "castle",
+      "status": "reserved"
+    },
+    {
+      "actor": "Slime",
+      "function": "future woodland grove creature",
+      "pack": "pack01-full",
+      "role": "woodland",
+      "status": "reserved"
+    },
+    {
+      "actor": "Soldier",
+      "function": "future refuge guard",
+      "pack": "pack01-full",
+      "role": "refuge_or_future_campaign",
+      "status": "reserved"
+    },
+    {
+      "actor": "Swordsman",
+      "function": "Mara / refuge quartermaster",
+      "pack": "pack01-full",
+      "role": "refuge_or_future_campaign",
+      "status": "opening_reachable"
+    },
+    {
+      "actor": "Werebear",
+      "function": "future woodland heavy threat",
+      "pack": "pack01-full",
+      "role": "woodland",
+      "status": "reserved"
+    },
+    {
+      "actor": "Werewolf",
+      "function": "future woodland skirmisher",
+      "pack": "pack01-full",
+      "role": "woodland",
+      "status": "reserved"
+    },
+    {
+      "actor": "Wizard",
+      "function": "future refuge arcanist / Wizard class",
+      "pack": "pack01-full",
+      "role": "refuge_or_future_campaign",
+      "status": "reserved"
+    },
+    {
+      "actor": "Black Knight_A",
+      "function": "Cinder Dominion baseline family; exact placement and function undecided",
+      "pack": "pack02-full",
+      "role": "cinder_dominion_baseline_placement_undecided",
+      "status": "reserved"
+    },
+    {
+      "actor": "Black Knight_B",
+      "function": "Cinder Dominion baseline family; exact placement and function undecided",
+      "pack": "pack02-full",
+      "role": "cinder_dominion_baseline_placement_undecided",
+      "status": "reserved"
+    },
+    {
+      "actor": "Black Knight_C",
+      "function": "Cinder Dominion baseline family; exact placement and function undecided",
+      "pack": "pack02-full",
+      "role": "cinder_dominion_baseline_placement_undecided",
+      "status": "reserved"
+    },
+    {
+      "actor": "Blood Monster_A",
+      "function": "Cinder Dominion baseline family; exact placement and function undecided",
+      "pack": "pack02-full",
+      "role": "cinder_dominion_baseline_placement_undecided",
+      "status": "reserved"
+    },
+    {
+      "actor": "Blood Monster_B",
+      "function": "Cinder Dominion baseline family; exact placement and function undecided",
+      "pack": "pack02-full",
+      "role": "cinder_dominion_baseline_placement_undecided",
+      "status": "reserved"
+    },
+    {
+      "actor": "Demon_A",
+      "function": "Cinder Dominion baseline family; exact placement and function undecided",
+      "pack": "pack02-full",
+      "role": "cinder_dominion_baseline_placement_undecided",
+      "status": "reserved"
+    },
+    {
+      "actor": "Demon_B",
+      "function": "Cinder Dominion baseline family; exact placement and function undecided",
+      "pack": "pack02-full",
+      "role": "cinder_dominion_baseline_placement_undecided",
+      "status": "reserved"
+    },
+    {
+      "actor": "Demon_C",
+      "function": "Cinder Dominion baseline family; exact placement and function undecided",
+      "pack": "pack02-full",
+      "role": "cinder_dominion_baseline_placement_undecided",
+      "status": "reserved"
+    },
+    {
+      "actor": "Demon_D",
+      "function": "Cinder Dominion baseline family; exact placement and function undecided",
+      "pack": "pack02-full",
+      "role": "cinder_dominion_baseline_placement_undecided",
+      "status": "reserved"
+    },
+    {
+      "actor": "Demon_E",
+      "function": "Cinder Dominion baseline family; exact placement and function undecided",
+      "pack": "pack02-full",
+      "role": "cinder_dominion_baseline_placement_undecided",
+      "status": "reserved"
+    },
+    {
+      "actor": "Demoness_A",
+      "function": "Cinder Dominion baseline family; exact placement and function undecided",
+      "pack": "pack02-full",
+      "role": "cinder_dominion_baseline_placement_undecided",
+      "status": "reserved"
+    },
+    {
+      "actor": "Demoness_B",
+      "function": "Cinder Dominion baseline family; exact placement and function undecided",
+      "pack": "pack02-full",
+      "role": "cinder_dominion_baseline_placement_undecided",
+      "status": "reserved"
+    },
+    {
+      "actor": "Eyeball Monster",
+      "function": "Cinder Dominion baseline family; exact placement and function undecided",
+      "pack": "pack02-full",
+      "role": "cinder_dominion_baseline_placement_undecided",
+      "status": "reserved"
+    },
+    {
+      "actor": "Flame Golem",
+      "function": "Cinder Dominion baseline family; exact placement and function undecided",
+      "pack": "pack02-full",
+      "role": "cinder_dominion_baseline_placement_undecided",
+      "status": "reserved"
+    },
+    {
+      "actor": "Ghostfire",
+      "function": "Cinder Dominion baseline family; exact placement and function undecided",
+      "pack": "pack02-full",
+      "role": "cinder_dominion_baseline_placement_undecided",
+      "status": "reserved"
+    },
+    {
+      "actor": "Hellbat",
+      "function": "Cinder Dominion baseline family; exact placement and function undecided",
+      "pack": "pack02-full",
+      "role": "cinder_dominion_baseline_placement_undecided",
+      "status": "reserved"
+    },
+    {
+      "actor": "Hellhound",
+      "function": "Cinder Dominion baseline family; exact placement and function undecided",
+      "pack": "pack02-full",
+      "role": "cinder_dominion_baseline_placement_undecided",
+      "status": "reserved"
+    },
+    {
+      "actor": "Lava Slime",
+      "function": "Cinder Dominion baseline family; exact placement and function undecided",
+      "pack": "pack02-full",
+      "role": "cinder_dominion_baseline_placement_undecided",
+      "status": "reserved"
+    },
+    {
+      "actor": "Minotaur",
+      "function": "Cinder Dominion baseline family; exact placement and function undecided",
+      "pack": "pack02-full",
+      "role": "cinder_dominion_baseline_placement_undecided",
+      "status": "reserved"
+    },
+    {
+      "actor": "Warlock",
+      "function": "Cinder Dominion baseline family; exact placement and function undecided",
+      "pack": "pack02-full",
+      "role": "cinder_dominion_baseline_placement_undecided",
+      "status": "reserved"
+    }
+  ],
+  "schema": 1
+}

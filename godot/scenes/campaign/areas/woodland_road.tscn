@@ -1,0 +1,4 @@
+[gd_scene load_steps=2 format=3]
+[ext_resource type="PackedScene" path="res://scenes/campaign/areas/authored_set1_module.tscn" id="1"]
+[node name="WoodlandRoad" instance=ExtResource("1")]
+solid_collisions = true

@@ -1,0 +1,38 @@
+extends RefCounted
+
+# Each track names a quarry, its starting point, and either ground limits or air waypoints.
+# Coordinates are in the source area’s pixels. The last quarry carries the proof.
+const ORDERS := [
+	{"name": "The west-road claw", "area": "Frontier Woodland", "proof": "a split bear claw",
+	"trail": "Harl found a harness ripped in two. Follow the wheel ruts from the orc road to the ridge.",
+	"ending": "The grain cart went out with one draft horse today. It came back with both shafts intact.",
+	"tracks": [["Slime", 805, 373, [730, 896]], ["Werewolf", 1005, 317, [880, 1048]], ["Werebear", 1250, 248, [1120, 1325]]]},
+	{"name": "The clipped penny", "area": "Dusk Ruins", "proof": "the counterfeit die",
+	"trail": "A goblin is stripping buckles at the west bridge. The three knights buying its scrap work east, toward the lower arch.",
+	"ending": "Fenn struck the die through. The next toll collector will have to show his face.",
+	"tracks": [["Goblin", 182, 219, [126, 282]], ["Black Knight_A", 310, 187, [242, 362]], ["Black Knight_B", 664, 188, [564, 755]], ["Black Knight_C", 933, 283, [854, 1088]]]},
+	{"name": "Eyes in the rafters", "area": "Root Caverns", "proof": "a glass lid",
+	"trail": "A shaft of daylight used to reach the last timber walk. Take the lower braces and look up.",
+	"ending": "The cutters carried a full beam through without once putting down their tools to draw swords.",
+	"tracks": [["Bat", 164, 331, [[200, 318], [219, 342], [181, 347]]], ["Flying Eye", 253, 333, [[219, 306], [276, 304], [290, 336], [264, 347]]], ["Hellbat", 368, 263, [[355, 263], [384, 246], [426, 260], [401, 278]]], ["Eyeball Monster", 415, 317, [324, 446]]]},
+	{"name": "The bell without a rope", "area": "Sunken Catacombs", "proof": "a bone clapper",
+	"trail": "The burial bell sounds underwater. Pass the shield bearer and listen along the ledges toward the east stair.",
+	"ending": "Iren heard the evening bell from her own roof. Nothing answered from under the hill.",
+	"tracks": [["Cairn Skeleton", 145, 156, [92, 280]], ["Ghostfire", 250, 175, [[207, 170], [229, 149], [275, 151], [294, 176]]], ["Necromancer", 365, 220, [306, 460]], ["Warlock", 590, 187, [506, 635]]]},
+	{"name": "Ash on the snow", "area": "Frozen Ruins", "proof": "the golem's coal",
+	"trail": "Someone found warm cinders in the watchman's boot prints. Cross the broken span and follow them back to the winter post.",
+	"ending": "The relay keeper sent a jar of clean snow. There was no coal dust at the bottom.",
+	"tracks": [["Lava Slime", 505, 155, [420, 615]], ["Demon_C", 825, 252, [788, 936]], ["Hellhound", 995, 283, [944, 1128]], ["Flame Golem", 1175, 284, [1004, 1255]]]},
+	{"name": "Red in the glass", "area": "Crystal Highlands", "proof": "a stained lens",
+	"trail": "Nell sees a red answer in the glass even when her lamp is cold. Follow the facets up to the long eastern scaffold.",
+	"ending": "Nell covered the lens with her thumb. This time the answering light went out.",
+	"tracks": [["Blood Monster_A", 275, 536, [192, 337]], ["Blood Monster_B", 505, 456, [[461, 455], [488, 431], [535, 432], [550, 458]]], ["Demoness_A", 760, 439, [678, 842]], ["Demoness_B", 1065, 184, [959, 1137]]]},
+	{"name": "The hollow horn", "area": "Deepwood", "proof": "the broken horn tip",
+	"trail": "A horn calls beneath the lantern shelf. Take the high road past the old toll post to find its owner.",
+	"ending": "The sound Harl heard at dawn was a cattle bell. The herd had come back on its own.",
+	"tracks": [["Demon_A", 110, 190, [47, 270]], ["Demon_B", 453, 260, [376, 552]], ["Minotaur", 763, 285, [655, 897]]]},
+	{"name": "Names in the soot", "area": "Dusk Ruins", "proof": "a brand cut in half",
+	"trail": "Two brands have appeared under the bridge. The first is a warning. The second is where the missing tools were taken.",
+	"ending": "A boy came to claim his father's hammer. Harl knew whose it was by the nick in the head.",
+	"tracks": [["Demon_D", 481, 348, [374, 513]], ["Demon_E", 932, 282, [836, 1075]]]},
+]

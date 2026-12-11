@@ -1,40 +1,36 @@
-# Cruel World
+# The Frontier
 
-**[Play the browser alpha](https://conficked.github.io/cruel-world/)**
+**[Play in your browser](https://conficked.github.io/the-frontier/)**
 
-Desktop keyboard required; touch controls are not supported. Browser alpha loading may take a moment, audio requires interaction, and browser saves are session-local. Mechanics, balance, art, and content may change.
+Desktop and keyboard (or gamepad). The first load is about 110 MB, and progress saves in your browser.
 
-![Cruel World title screen](docs/media/title.png)
+![The Frontier gameplay](docs/media/gameplay.gif)
 
 ## About
 
-Cruel World is a side-scrolling pixel-art dark-fantasy action RPG centered on dangerous exploration, deliberate combat, and mastering powerful enemies.
+A brutal pixel-art bullet-hell side-scroller. Pick one of seven hunters; the ones you don't pick become your war band. Then fight out from Castle Refuge through eight regions, to the burning heart of the Deepwood.
 
-The current alpha is a compact playable pilot. Choose between the Knight, Archer, and Wizard, prepare at a castle refuge, and fight through four hostile realms with distinct enemies and bosses: the Verdant Ruins, Sunken Keep, Moon Graveyard, and Cinder Dominion.
+## Controls
 
-The finished game is planned as a vast, procedurally generated open world built from interconnected faction-shaped regions. Players will explore, pursue quests, uncover hidden history, gather materials from defeated creatures, develop their character and equipment, and return to an evolving base camp between expeditions.
+| Action | Key |
+| --- | --- |
+| Move / Jump | A/D · Space or W |
+| Drop through | S + Space |
+| Roll | Q / Shift |
+| Attack | J / F / Left click |
+| Skill / Special / Art | K · I/U · L |
+| Flask / Interact | H · E |
 
 ## Preview
 
-![Cruel World gameplay](docs/media/gameplay.gif)
-
-| Class selection | Verdant Ruins |
+| Title | The Muster Roll |
 | --- | --- |
-| ![Class selection](docs/media/class-selection.png) | ![Verdant Ruins](docs/media/verdant-ruins.png) |
-| Sunken Keep | Moon Graveyard |
-| ![Sunken Keep](docs/media/sunken-keep.png) | ![Moon Graveyard](docs/media/moon-graveyard.png) |
-| Cinder Dominion / Underworld | Pyre Regent |
-| ![Cinder Dominion](docs/media/cinder-dominion.png) | ![Pyre Regent](docs/media/pyre-regent.png) |
-| Victory | |
-| ![Victory](docs/media/victory.png) | |
+| ![Title](docs/media/title.png) | ![Class selection](docs/media/muster-roll.png) |
+| **Dusk Ruins** | **Root Caverns** |
+| ![Dusk Ruins](docs/media/dusk-ruins.png) | ![Root Caverns](docs/media/root-caverns.png) |
+| **Sunken Catacombs** | **Frozen Ruins** |
+| ![Sunken Catacombs](docs/media/sunken-catacombs.png) | ![Frozen Ruins](docs/media/frozen-ruins.png) |
 
-## Roadmap
+## Feedback
 
-- Refine combat, movement, balance, performance, and browser play.
-- Expand character identity, classes, equipment, crafting, and progression.
-- Develop the base camp, NPCs, factions, quests, and world lore.
-- Create a cohesive original visual identity and custom asset library.
-- Build longer connected regions with meaningful exploration and revisiting.
-- Introduce seeded procedural world generation and expand toward the full open world.
-
-Development is ongoing. The current alpha represents the foundation rather than the final scope of Cruel World.
+It's an early build. Bugs, balance notes and ideas are all welcome: [open an issue](https://github.com/conficked/the-frontier/issues).

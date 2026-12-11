@@ -31,6 +31,10 @@ A brutal pixel-art bullet-hell side-scroller. Pick one of seven hunters; the one
 | **Sunken Catacombs** | **Frozen Ruins** |
 | ![Sunken Catacombs](docs/media/sunken-catacombs.png) | ![Frozen Ruins](docs/media/frozen-ruins.png) |
 
+## Source
+
+Built with Godot 4.7. The game's code and scenes are in [`godot/`](godot/). The licensed art and audio aren't redistributable, so they aren't included and a clone won't run on its own.
+
 ## Feedback
 
 It's an early build. Bugs, balance notes and ideas are all welcome: [open an issue](https://github.com/conficked/the-frontier/issues).

@@ -2,15 +2,21 @@
 
 **[Play in your browser](https://conficked.github.io/the-frontier/)**
 
-Desktop and keyboard (or gamepad). The first load is about 110 MB, and progress saves in your browser.
+Choose one of seven hunters and muster a war band at Castle Refuge. Fight through 34 waves across eleven regions to reach Pyreheart in the Deepwood.
 
-![The Frontier gameplay](docs/media/gameplay.gif)
+![Morrow unleashes a spiral of blue projectiles on Saltwake Quay](docs/media/gameplay.gif)
 
-## About
+## The eastern road
 
-A brutal pixel-art bullet-hell side-scroller. Pick one of seven hunters; the ones you don't pick become your war band. Then fight out from Castle Refuge through eight regions, to the burning heart of the Deepwood.
+Follow the lanterns through Gallows Fen, cross the docks at Saltwake Quay and climb into Saltwake Keep. Gorrak, Ness, Morrow and Ysolde each have their own attack patterns. Beyond the coast, Sir Halvard still holds the frozen garrison.
+
+| Ness, the False Lantern · Gallows Fen | Ysolde, the Tithe-Wing · Saltwake Keep |
+| --- | --- |
+| ![Ness surrounds the hunter with ghost fire](docs/media/gallows-fen.png) | ![Ysolde guards the keep](docs/media/saltwake-keep.png) |
 
 ## Controls
+
+Play with a keyboard and mouse, gamepad or touch controls. The first load is about 117 MB. Progress saves in your browser.
 
 | Action | Key |
 | --- | --- |
@@ -20,16 +26,6 @@ A brutal pixel-art bullet-hell side-scroller. Pick one of seven hunters; the one
 | Attack | J / F / Left click |
 | Skill / Special / Art | K · I/U · L |
 | Flask / Interact | H · E |
-
-## Preview
-
-| Title | The Muster Roll |
-| --- | --- |
-| ![Title](docs/media/title.png) | ![Class selection](docs/media/muster-roll.png) |
-| **Dusk Ruins** | **Root Caverns** |
-| ![Dusk Ruins](docs/media/dusk-ruins.png) | ![Root Caverns](docs/media/root-caverns.png) |
-| **Sunken Catacombs** | **Frozen Ruins** |
-| ![Sunken Catacombs](docs/media/sunken-catacombs.png) | ![Frozen Ruins](docs/media/frozen-ruins.png) |
 
 ## Source
 

@@ -41,12 +41,15 @@ const IMPACT_TRIM_DB := {
 }
 const IMPACT_FREE_VOICES := 4
 const IMPACT_EXTRA_DUCK_DB := 3.0
+const MUSIC_CACHE := 4
 
 var music_volume := 0.8
 var sfx_volume := 0.9
 var _music: Array[AudioStreamPlayer] = []
 var _active := 0
 var _current_key := ""
+var _music_cache := {}
+var _music_lru: Array[String] = []
 var _voices: Array[AudioStreamPlayer] = []
 var _next_voice := 0
 var _streams := {}
@@ -125,7 +128,7 @@ func play_music(key: String, fade := 1.2) -> void:
 	var old := _music[_active]
 	_active = 1 - _active
 	var nxt := _music[_active]
-	var stream: AudioStream = load(Ctx.assets.music_path(key))
+	var stream := music_stream(key)
 	if stream is AudioStreamOggVorbis:
 		stream.loop = key not in ["victory", "defeat", "prologue", "epilogue"]
 	nxt.stream = stream
@@ -137,6 +140,22 @@ func play_music(key: String, fade := 1.2) -> void:
 	_fade_tween.tween_property(nxt, "volume_db", _target_db(), fade)
 	_fade_tween.tween_property(old, "volume_db", -80.0, fade)
 	_fade_tween.chain().tween_callback(old.stop)
+
+
+# Parsing a score's packets is a visible stall on single-threaded web builds, so the
+# field prefetches the next region's track and the last few stay resident.
+func music_stream(key: String) -> AudioStream:
+	_music_lru.erase(key)
+	_music_lru.append(key)
+	if not _music_cache.has(key):
+		_music_cache[key] = load(Ctx.assets.music_path(key))
+		while _music_lru.size() > MUSIC_CACHE:
+			_music_cache.erase(_music_lru.pop_front())
+	return _music_cache[key]
+
+
+func has_music_cached(key: String) -> bool:
+	return _music_cache.has(key)
 
 
 func stop_music(fade := 1.0) -> void:

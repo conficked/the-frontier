@@ -80,6 +80,7 @@ var lane_y := PackedFloat32Array()
 var foe_t := 0.0
 var foe_n := 0
 const LANE_STEP := 4.0
+const NO_LIMIT := -10000000
 const FOE_POOL := ["m_orc", "m_lm_goblin", "m_orc", "m_armored_orc", "m_lm_goblin", "m_orc", "m_elite_orc", "m_lm_goblin"]
 
 
@@ -196,6 +197,7 @@ func finish() -> void:
 		f.visible = true
 	world.camera.offset = Vector2.ZERO
 	world.camera.zoom = Vector2.ONE
+	world.camera.limit_left = NO_LIMIT
 	world.camera.position_smoothing_enabled = true
 	world.hud.visible = true
 	world.hunter.visible = true
@@ -540,14 +542,18 @@ func stage_camp(present: bool) -> void:
 	world._remove_world()
 	if world.camp.get_parent() == null:
 		world.add_child(world.camp)
+	world.refuge.stage(present)
 	for v in world.camp.villagers:
 		v.visible = present
 	world.inner_gate.raise = 0.0
 	world.inner_gate.target = 0.0
 	world.inner_gate._layout_portcullis()
+	# Nothing is built west of the gate tower; gameplay never frames past it either.
+	world.camera.limit_left = 0
 
 
 func stage_field() -> void:
+	world.camera.limit_left = NO_LIMIT
 	if world.camp.get_parent() == world:
 		world.remove_child(world.camp)
 	world._add_world()

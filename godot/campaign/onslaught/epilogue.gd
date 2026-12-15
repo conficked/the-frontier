@@ -718,7 +718,7 @@ func gatebook_scene(halvard: String, watch: Array) -> void:
 	var hero: Node2D = cast.get("hero")
 	if hero != null:
 		hero.visible = true
-		hero.position = Vector2(860, 480)
+		hero.position = Vector2(860, 480 - feet(hero))
 		hero.set_facing(true)
 		hero.z_index = 6
 	grade(0.3, Color(0.92, 0.9, 0.98), 0.65, 0.04)

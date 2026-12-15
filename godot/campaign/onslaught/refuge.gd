@@ -370,6 +370,25 @@ func arrive() -> void:
 	_light()
 
 
+# The films stage their own cast inside the walled Refuge. Posted residents stand down; townsfolk and the
+# props of returned villagers appear only for the homecoming.
+func stage(homecoming: bool) -> void:
+	arrive()
+	drill.active(false)
+	for id in heroes:
+		if not heroes[id] in world.camp.villagers:
+			heroes[id].visible = false
+	roster.visible = false
+	for row in changes:
+		row[0].visible = homecoming != row[2]
+	for id in folk:
+		folk[id].visible = homecoming and not HOMES.has(id)
+	night = 0.0
+	_light()
+	for lamp in lamps:
+		lamp.visible = homecoming
+
+
 func leave() -> void:
 	if not visible:
 		return

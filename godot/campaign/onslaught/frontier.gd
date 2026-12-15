@@ -610,6 +610,7 @@ func play_prologue(then: Callable) -> void:
 		_remove_world()
 		if camp.get_parent() == null:
 			add_child(camp)
+		refuge.leave()
 		for v in camp.villagers:
 			v.visible = true
 		inner_gate.raise = 0.0
@@ -702,21 +703,60 @@ func transition(then: Callable) -> void:
 
 
 var _warmed := {}
+var _prefetch: Array = []
+var _prefetch_t := 0.0
+const PREFETCH_DELAY := 1.0
+const PREFETCH_GAP := 0.05
+
+
+func _sheets(i: int) -> Array:
+	var r: Dictionary = Db.REGIONS[i]
+	var ids: Array = r.commons + r.elites
+	for w in r.wardens:
+		ids.append(w)
+	var out: Array = []
+	for id in ids:
+		var def: Dictionary = Db.APEX[id] if Db.APEX.has(id) else Db.MONSTERS[id]
+		for anim in Ctx.assets.actor(def.actor).anims.values():
+			if not out.has(anim.path):
+				out.append(anim.path)
+	return out
 
 
 func _warm(i: int) -> void:
 	if _warmed.has(i):
 		return
 	_warmed[i] = true
-	var r: Dictionary = Db.REGIONS[i]
-	var ids: Array = r.commons + r.elites
-	for w in r.wardens:
-		ids.append(w)
-	for id in ids:
-		var def: Dictionary = Db.APEX[id] if Db.APEX.has(id) else Db.MONSTERS[id]
-		var actor: Dictionary = Ctx.assets.actor(def.actor)
-		for anim in actor.anims.values():
-			Ctx.assets.tex(anim.path)
+	for path in _sheets(i):
+		Ctx.assets.tex(path)
+
+
+# Loading a region's sheets and score in the frame its boundary is crossed stalled the web build at every
+# watch-fire. The next region is fetched one resource at a time while the player is still on this one.
+func _queue_prefetch(i: int) -> void:
+	_prefetch.clear()
+	_prefetch_t = PREFETCH_DELAY
+	if not Ctx.audio.has_music_cached(Db.REGIONS[i].music):
+		_prefetch.append(["music", Db.REGIONS[i].music])
+	if _warmed.has(i):
+		return
+	for path in _sheets(i):
+		if not Ctx.assets.has_tex(path):
+			_prefetch.append(["tex", path])
+
+
+func _step_prefetch(delta: float) -> void:
+	if _prefetch.is_empty():
+		return
+	_prefetch_t -= delta
+	if _prefetch_t > 0.0:
+		return
+	_prefetch_t = PREFETCH_GAP
+	var item: Array = _prefetch.pop_front()
+	if item[0] == "music":
+		Ctx.audio.music_stream(item[1])
+	else:
+		Ctx.assets.tex(item[1])
 
 
 func band() -> Array:
@@ -977,7 +1017,7 @@ func _set_region(i: int) -> void:
 	_warm(i)
 	var next := Db.next_region(i)
 	if next >= 0:
-		_warm.call_deferred(next)
+		_queue_prefetch(next)
 	region_i = i
 	region = Db.REGIONS[i]
 	_sync_oath_guard()
@@ -1143,6 +1183,7 @@ func _process(delta: float) -> void:
 		return
 	if not pit_cues.scanned:
 		pit_cues.step(self, hunter.position.x)
+	_step_prefetch(delta)
 	if moment_t > 0.0:
 		moment_t -= delta
 		if moment_t <= 0.0:

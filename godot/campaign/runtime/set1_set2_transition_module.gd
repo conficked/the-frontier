@@ -52,7 +52,10 @@ func _ready() -> void:
 			lower_points.append(at)
 			if outline.is_empty() or outline[-1] != at:
 				outline.append(at)
-			outline.append(at + Vector2.RIGHT)
+				outline.append(at + Vector2.RIGHT)
+			else:
+				# Keep only the endpoints of each flat run in the physics polygon.
+				outline[-1] = at + Vector2.RIGHT
 		var bottom: float = record.points[0][1] + 8 if record.name != "woodland_rise" else DIMENSIONS.y
 		outline.append(Vector2(outline[-1].x, bottom))
 		outline.append(Vector2(outline[0].x, bottom))

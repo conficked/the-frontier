@@ -264,7 +264,7 @@ static func _hover_focus(b: Button) -> void:
 
 static func icon_rect(key: String, size := 32) -> TextureRect:
 	var r := TextureRect.new()
-	r.texture = Ctx.assets.icon(key)
+	r.texture = Ctx.assets.tex(key) if key.begins_with("ui/items/") else Ctx.assets.icon(key)
 	r.custom_minimum_size = Vector2(size, size)
 	r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED

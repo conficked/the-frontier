@@ -27,6 +27,8 @@ const SEAMS := [
 ]
 const FINAL_SITE := Vector2(745, 287)
 
+const EastRoad = preload("res://campaign/onslaught/east_road.gd")
+var east_road := false
 var valid := false
 var final_site := Vector2.ZERO
 var areas: Array[Node2D] = []
@@ -48,6 +50,8 @@ func _ready() -> void:
 			area = Region.new()
 			area.region = index + 3
 		area.position = region.offset
+		if east_road and index >= 1:
+			area.position.x += EastRoad.INSERT_WIDTH
 		add_child(area)
 		if not area.valid:
 			return
@@ -59,12 +63,18 @@ func _ready() -> void:
 		var bounds := Rect2(area.position, size_on_map)
 		view_bounds.append(bounds)
 		areas.append(area)
-		add_connector(index, bounds)
+		if not east_road or index != 1:
+			add_connector(index, bounds)
 		add_scenery(Rect2(Vector2(bounds.position.x, -540), Vector2(bounds.size.x, 1700)), index + 3, index + 3, Vector2(bounds.position.y, bounds.position.y))
 		add_dressing("rim-%d-top" % (index + 3), bounds.position - Vector2(0, 128))
 		add_dressing("rim-%d-bottom" % (index + 3), Vector2(bounds.position.x, bounds.end.y))
 	add_crystal_access()
 	add_deepwood_contacts()
+	if east_road:
+		_animate_garrison(areas[2])
+		var road := EastRoad.new()
+		road.position = Vector2(EastRoad.SHIFT, 0) - position
+		add_child(road)
 	var edge := StaticBody2D.new()
 	edge.name = "EasternBoundary"
 	var wall := RectangleShape2D.new()
@@ -74,7 +84,7 @@ func _ready() -> void:
 	barrier.position = Vector2(Deepwood.CANVAS.x + 8, Deepwood.CANVAS.y / 2.0)
 	edge.add_child(barrier)
 	areas.back().add_child(edge)
-	final_site = to_global(REGIONS.back().offset + FINAL_SITE)
+	final_site = to_global(view_bounds.back().position + FINAL_SITE)
 	valid = true
 
 func add_connector(index: int, east: Rect2) -> void:
@@ -186,6 +196,31 @@ func area_index_at(world_x: float) -> int:
 			return index
 	return view_bounds.size() - 1
 
+func _animate_garrison(area: Node2D) -> void:
+	var path := ASSETS + "winter-motion/"
+	var motion: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path + "motion.json"))
+	for record in motion.records:
+		var layer: Sprite2D = area.layers[int(record.layer)]
+		layer.texture = load(path + str(int(record.layer)) + ".png")
+		var sheet: Texture2D = load(path + record.name + ".png")
+		var frames := SpriteFrames.new()
+		frames.set_animation_speed("default", 6.0 if record.name.begins_with("grass") else 10.0)
+		var size := sheet.get_size() / Vector2(4, 2)
+		for i in 6:
+			var cell := AtlasTexture.new()
+			cell.atlas = sheet
+			cell.region = Rect2(Vector2(i % 4, i / 4) * size, size)
+			frames.add_frame("default", cell)
+		for pos in record.positions:
+			var sprite := AnimatedSprite2D.new()
+			sprite.centered = false
+			sprite.position = Vector2(pos[0], pos[1])
+			sprite.sprite_frames = frames
+			layer.add_child(sprite)
+			sprite.play()
+			sprite.frame = int(pos[0] / 64) % 6
+
+
 func region_title_at(world_x: float) -> String:
 	return titles[area_index_at(world_x)]
 
@@ -198,9 +233,11 @@ func checkpoint_at(world_x: float) -> Vector2:
 		index -= 1
 	if index < 0:
 		return to_global(Vector2(-40, 251))
-	return to_global(REGIONS[index].offset + REGIONS[index].checkpoint)
+	return to_global(view_bounds[index].position + REGIONS[index].checkpoint)
 
 func fall_limit_at(world_x: float) -> float:
+	if east_road and world_x >= EastRoad.START and world_x < EastRoad.END:
+		return EastRoad.bounds_at(world_x, world_right()).end.y + 48.0
 	var index := area_index_at(world_x)
 	var bounds := view_bounds[index]
 	if world_x < global_position.x + bounds.position.x:
@@ -209,6 +246,8 @@ func fall_limit_at(world_x: float) -> float:
 	return global_position.y + bounds.end.y + 56
 
 func camera_bounds_at(world_x: float) -> Rect2:
+	if east_road and world_x >= EastRoad.START and world_x < EastRoad.END:
+		return EastRoad.bounds_at(world_x, world_right())
 	var index := area_index_at(world_x)
 	var bounds := view_bounds[index]
 	var local_x := world_x - global_position.x

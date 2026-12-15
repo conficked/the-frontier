@@ -64,6 +64,8 @@ func setup(id: String, scale_override := 0.0) -> void:
 	_pivot = Node2D.new()
 	add_child(_pivot)
 	_sprite = Sprite2D.new()
+	if id in ["m_gorrak", "m_ness", "m_morrow", "m_ysolde"]:
+		_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_sprite.centered = false
 	_mat = ShaderMaterial.new()
 	_mat.shader = _shader
@@ -123,6 +125,14 @@ func play(a: String, restart := false, spd := 1.0) -> void:
 	_sprite.texture = Ctx.assets.tex(d.path)
 	_sprite.hframes = int(d.frames)
 	_sprite.frame = 0
+
+
+func kneel_at_oath() -> void:
+	play("death", true, 0.0)
+	_t = 2.0 / float(data.anims.death.fps)
+	_sprite.frame = 2
+	_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	modulate = Color(0.46, 0.8, 1.55)
 
 
 func flash(amount := 1.0, color := Color.WHITE, decay := 6.0) -> void:

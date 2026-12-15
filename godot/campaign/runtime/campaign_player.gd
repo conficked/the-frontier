@@ -16,7 +16,7 @@ func _physics_process(delta: float) -> void:
 	if move_on_ladder(delta):
 		return
 	climbing = false
-	if step_height > 0 and is_on_floor() and not suspended and not dead and state not in ["attack", "hurt"]:
+	if step_height > 0 and is_on_floor() and not suspended and not dead and not movement_locked():
 		var axis := facing if mobility_timer > 0 else Input.get_axis("move_left", "move_right")
 		var motion := Vector2(axis * (720 if mobility_timer > 0 else MOVE_SPEED) * delta, 0)
 		if axis != 0 and velocity.y >= 0 and drop_timer == 0:
@@ -44,10 +44,14 @@ func _physics_process(delta: float) -> void:
 						velocity.y = 0
 	super._physics_process(delta)
 
+func ladder_direction() -> int:
+	return int(Input.is_physical_key_pressed(KEY_S)) - int(Input.is_physical_key_pressed(KEY_W))
+
+
 func move_on_ladder(delta: float) -> bool:
 	if suspended or dead or state in ["attack", "hurt"] or mobility_timer > 0 or Input.get_axis("move_left", "move_right") != 0:
 		return false
-	var direction := int(Input.is_physical_key_pressed(KEY_S)) - int(Input.is_physical_key_pressed(KEY_W))
+	var direction := ladder_direction()
 	if direction == 0 and not climbing:
 		return false
 	for ladder in get_tree().get_nodes_in_group("campaign_ladders"):

@@ -38,6 +38,7 @@ func active(on: bool) -> void:
 		lane.flurry = 0
 		lane.flight = 0.0
 		lane.target.rotation = 0.0
+		lane.target.visible = on
 
 
 func train(id: String) -> void:
@@ -49,7 +50,7 @@ func train(id: String) -> void:
 
 
 func _process(delta: float) -> void:
-	if not town.visible or town.room != "":
+	if not town.visible or town.room != "" or town.world.mode != "camp":
 		return
 	for id in lanes:
 		var lane: Dictionary = lanes[id]

@@ -103,6 +103,10 @@ func tex(rel: String) -> Texture2D:
 	return _tex[rel]
 
 
+func has_tex(rel: String) -> bool:
+	return _tex.has(rel)
+
+
 func actor(id: String) -> Dictionary:
 	return manifest.actors[id]
 

@@ -57,8 +57,25 @@ var retreat_t := 0.0
 var guard_t := 0.0
 var raiser = null
 var helped_t := 0.0
+var below_t := 0.0
+var regroup_cd := 0.0
+var settled := false
+var drop_cd := 0.0
+var hop_kind := ""
+var hop_from := Vector2.ZERO
+var failed_hops := 0
+var hop_block_t := 0.0
+var shun = null
+var shun_t := 0.0
+var reach_t := 0.0
+var raising = null
+var raise_t := 0.0
+var skip_ally = null
+var skip_ally_t := 0.0
 
 const ENGAGE := 380.0
+# A full hop peaks near 154 px; leave margin so a hop only aims at tiers it can actually land on.
+const HOP_RISE := 140.0
 
 
 func setup(w, companion_id: String) -> void:
@@ -108,6 +125,25 @@ func restore() -> void:
 	sprite.modulate = Color.WHITE
 
 
+# What a companion carries into the reserve, so a swap at a watch-fire never heals them or resets their cooldowns.
+func snapshot() -> Dictionary:
+	return {"hp": hp, "downed": downed, "revive": revive, "attack_cd": attack_cd, "skill_cd": skill_cd, "ward_cd": ward_cd}
+
+
+func resume(state: Dictionary) -> void:
+	if state.is_empty():
+		return
+	hp = clampf(float(state.get("hp", max_hp)), 0.0, max_hp)
+	downed = bool(state.get("downed", false)) or hp <= 0.0
+	revive = float(state.get("revive", 0.0)) if downed else 0.0
+	attack_cd = float(state.get("attack_cd", attack_cd))
+	skill_cd = float(state.get("skill_cd", skill_cd))
+	ward_cd = float(state.get("ward_cd", ward_cd))
+	if downed:
+		hp = 0.0
+		sprite.play("death", true)
+
+
 func bark(key: String, force := false) -> void:
 	if downed or (bark_cd > 0.0 and not force):
 		return
@@ -120,7 +156,7 @@ func bark(key: String, force := false) -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if world == null or world.mode != "field" or world.hunter == null:
+	if is_queued_for_deletion() or world == null or world.mode != "field" or world.hunter == null:
 		return
 	bark_t = maxf(0.0, bark_t - delta)
 	bark_cd = maxf(0.0, bark_cd - delta)
@@ -136,15 +172,27 @@ func _physics_process(delta: float) -> void:
 	if downed:
 		velocity.x = 0.0
 		move_and_slide()
+		var lost: bool = global_position.y > world._fall_limit(global_position.x) or (world.lock_state != "" and global_position.y > world.view_rect.end.y + 48.0)
+		if lost and helped_t <= 0.0 and not world.hunter.dead:
+			global_position = _ground_near(world.hunter)
+			velocity = Vector2.ZERO
 		return
 	var h = world.hunter
+	if not settled:
+		settled = true
+		if not h.dead and not world._solid_footing(global_position):
+			global_position = _ground_near(h)
+			velocity = Vector2.ZERO
 	if h.dead:
 		velocity.x = move_toward(velocity.x, 0.0, 1200.0 * delta)
 		move_and_slide()
 		return
 	_check_bullets()
+	if downed:
+		return
 	_pick_target(delta, h)
-	var ally = _ally_to_raise()
+	_track_reach(delta)
+	var ally = _ally_to_raise(delta)
 	_move(delta, h, ally)
 	if ally != null and global_position.distance_to(ally.global_position) < 36.0:
 		ally.helped_t = 0.15
@@ -159,19 +207,24 @@ func _physics_process(delta: float) -> void:
 # Each companion holds its own target for a beat instead of all snapping to whatever is nearest.
 func _pick_target(delta: float, h) -> void:
 	target_t -= delta
-	if target != null and (not is_instance_valid(target) or not target.alive or not target.targetable):
+	shun_t = maxf(0.0, shun_t - delta)
+	if shun_t <= 0.0 or not is_instance_valid(shun):
+		shun = null
+	if target != null and (not is_instance_valid(target) or not target.alive or not target.targetable or target == shun):
 		target = null
 	if target != null and target_t > 0.0 and target.global_position.distance_to(h.position) < ENGAGE + 80.0:
 		return
 	var best = null
 	var best_score := INF
 	for m in world.monsters:
-		if not is_instance_valid(m) or not m.alive or not m.targetable:
+		if not is_instance_valid(m) or not m.alive or not m.targetable or m == shun:
 			continue
 		var to_hunter: float = m.global_position.distance_to(h.position)
 		if to_hunter > ENGAGE:
 			continue
 		var score: float = m.global_position.distance_to(global_position) + 0.6 * to_hunter
+		if _melee():
+			score += 3.0 * maxf(0.0, _tier_gap(m) - 80.0)
 		if role == "tank" and m.get("aggro") == null:
 			score -= 160.0
 		elif role == "dps" and (m.elite or m.is_boss):
@@ -185,19 +238,72 @@ func _pick_target(delta: float, h) -> void:
 	target_t = randf_range(1.4, 2.8)
 
 
-func _ally_to_raise():
+func _melee() -> bool:
+	return not def.get("ranged", false) and role != "healer"
+
+
+func _tier_gap(m) -> float:
+	return absf(m.global_position.y + m.foot - global_position.y) if m.ground else 0.0
+
+
+# A grounded foe on another tier, or behind a wall, can't be closed on: let it go for a while instead of hopping at it.
+func _track_reach(delta: float) -> void:
+	if target == null or not _melee() or not target.ground:
+		reach_t = 0.0
+		return
+	if _tier_gap(target) > 80.0 or (is_on_wall() and absf(target.global_position.x - global_position.x) > 60.0):
+		reach_t += delta
+	else:
+		reach_t = 0.0
+	if reach_t > 2.5:
+		shun = target
+		shun_t = 4.0
+		target = null
+		target_t = 0.0
+		reach_t = 0.0
+
+
+func _ally_reachable(c) -> bool:
+	var rise: float = global_position.y - c.global_position.y
+	if rise > 60.0:
+		return _reachable_above(c.global_position.y)
+	return rise > -260.0
+
+
+func _ally_to_raise(delta: float):
+	skip_ally_t = maxf(0.0, skip_ally_t - delta)
+	if skip_ally_t <= 0.0 or not is_instance_valid(skip_ally):
+		skip_ally = null
+	if not is_instance_valid(raising):
+		raising = null
 	var best = null
 	var bd := 520.0
 	for c in world.party:
-		if c == self or not is_instance_valid(c) or not c.downed:
+		if c == self or not is_instance_valid(c) or not c.downed or c == skip_ally:
 			continue
 		var claimed: bool = c.raiser != null and c.raiser != self and is_instance_valid(c.raiser) and not c.raiser.downed
-		if claimed:
+		if claimed or not _ally_reachable(c):
 			continue
 		var d: float = c.global_position.distance_to(global_position)
 		if d < bd:
 			bd = d
 			best = c
+	if best != raising:
+		raising = best
+		raise_t = 0.0
+	elif best != null:
+		raise_t = 0.0 if global_position.distance_to(best.global_position) < 36.0 else raise_t + delta
+		# No progress toward the body: leave it to the hunter or a mender instead of circling beneath it.
+		if raise_t > 4.0:
+			skip_ally = best
+			skip_ally_t = 5.0
+			raising = null
+			raise_t = 0.0
+			best = null
+	# Release an ally claimed earlier but no longer chosen, so another companion can raise them.
+	for c in world.party:
+		if c != best and is_instance_valid(c) and c.raiser == self:
+			c.raiser = null
 	if best != null:
 		best.raiser = self
 	return best
@@ -208,6 +314,7 @@ func _move(delta: float, h, ally) -> void:
 		travel_dir = signf(h.position.x - travel_from)
 		travel_from = h.position.x
 	dodge_cd = maxf(0.0, dodge_cd - delta)
+	regroup_cd = maxf(0.0, regroup_cd - delta)
 	retreat_t = maxf(0.0, retreat_t - delta)
 	var want_x: float = global_position.x
 	var pace := 1.0
@@ -254,12 +361,22 @@ func _move(delta: float, h, ally) -> void:
 	else:
 		stuck_t = 0.0
 	_last_x = global_position.x
+	# Walled off from where it wants to be, away from the hunter: come back beside them.
+	var stuck := false
 	if stuck_t > 1.5:
 		stuck_t = 0.0
-		far_t = 99.0
+		stuck = absf(h.position.x - global_position.x) > 140.0
 	far_t = far_t + delta if far else 0.0
-	if far_t > (0.15 if outside_lock else 1.1) or global_position.y > world._fall_limit(global_position.x):
-		far_t = 0.0
+	# Stranded on a lower tier the climb hop can't reach: give natural traversal a fair window first, longer mid-fight.
+	if global_position.y <= h.position.y + 70.0 or ally != null:
+		below_t = 0.0
+	elif h.is_on_floor():
+		below_t += delta
+	var window: float = 7.0 if target != null else 3.5
+	if failed_hops >= 2:
+		window *= 0.5
+	var fell: bool = global_position.y > world._fall_limit(global_position.x)
+	if fell or (regroup_cd <= 0.0 and (stuck or far_t >(0.15 if outside_lock else 1.1) or below_t > window)):
 		_regroup(h)
 
 
@@ -289,7 +406,21 @@ func _follow_x(delta: float, h) -> float:
 		spread = randf_range(40.0, 70.0) + 32.0 * float(maxi(0, world.party.find(self))) + (40.0 if role == "healer" else 0.0)
 		shuffle_x = global_position.x
 		idle_t = randf_range(0.8, 2.5)
-	return home
+	return _footed_x(home, h)
+
+
+# Pull a trailing spot back toward the hunter until it sits on their tier, so a narrow perch doesn't walk the band off its edge.
+func _footed_x(x: float, h) -> float:
+	if not h.is_on_floor():
+		return x
+	var dir: float = signf(h.position.x - x)
+	for i in 10:
+		if dir == 0.0 or signf(h.position.x - x) != dir:
+			return h.position.x
+		if not world._ray(Vector2(x, h.position.y - 24.0), Vector2(x, h.position.y + 24.0)).is_empty():
+			return x
+		x += dir * 16.0
+	return h.position.x
 
 
 func _combat_x(h) -> float:
@@ -312,23 +443,71 @@ func _combat_x(h) -> float:
 	return clampf(want, h.position.x - ENGAGE, h.position.x + ENGAGE)
 
 
-func _climb(_delta: float, h, dx: float) -> void:
+func _climb(delta: float, h, dx: float) -> void:
+	hop_block_t = maxf(0.0, hop_block_t - delta)
+	drop_cd = maxf(0.0, drop_cd - delta)
 	var hunter_above: bool = h.position.y < global_position.y - 60.0 and h.is_on_floor() and target == null
-	climb_t = climb_t + get_physics_process_delta_time() if hunter_above else 0.0
+	climb_t = climb_t + delta if hunter_above else 0.0
 	if not is_on_floor():
 		return
-	if is_on_wall() and absf(dx) > 20.0:
-		velocity.y = JUMP
-	elif climb_t > jump_delay and absf(h.position.x - global_position.x) < 170.0:
-		velocity.y = JUMP
+	_land_hop()
+	var can_hop: bool = hop_block_t <= 0.0
+	if can_hop and is_on_wall() and absf(dx) > 20.0 and _headroom(60.0):
+		_hop("wall")
+	elif can_hop and climb_t > jump_delay and absf(h.position.x - global_position.x) < 170.0 and _reachable_above(h.position.y):
+		_hop("climb")
 		climb_t = 0.0
 		jump_delay = randf_range(0.3, 0.8)
-	elif target != null and not def.ranged and role != "healer" and target.global_position.y < core_position().y - 50.0 and absf(target.global_position.x - global_position.x) < 70.0 and attack_cd < 0.2:
+	elif target != null and _melee() and target.global_position.y < core_position().y - 50.0 and absf(target.global_position.x - global_position.x) < 70.0 and attack_cd < 0.2 and _headroom(110.0):
 		velocity.y = JUMP * 0.85
-	elif h.position.y > global_position.y + 60.0 and h.is_on_floor() and absf(h.position.x - global_position.x) < 220.0 and drop_t <= 0.0 and _on_ledge():
+	elif h.position.y > global_position.y + 60.0 and h.is_on_floor() and absf(h.position.x - global_position.x) < 220.0 and drop_t <= 0.0 and drop_cd <= 0.0 and _on_ledge() and _drop_lands(h.position.y):
 		drop_t = 0.3
+		drop_cd = 1.5
 		set_collision_mask_value(2, false)
 		velocity.y = 60.0
+
+
+func _hop(kind: String) -> void:
+	velocity.y = JUMP
+	hop_kind = kind
+	hop_from = global_position
+
+
+# Two hops that land back where they left (a bridge deck or overhang overhead) pause hopping instead of bouncing in place.
+func _land_hop() -> void:
+	if hop_kind == "":
+		return
+	var rose: bool = hop_from.y - global_position.y > 20.0
+	var passed: bool = hop_kind == "wall" and absf(global_position.x - hop_from.x) > 24.0
+	hop_kind = ""
+	if rose or passed:
+		failed_hops = 0
+		return
+	failed_hops += 1
+	if failed_hops >= 2:
+		hop_block_t = 2.5
+
+
+# Clear air above the head, ignoring one-way decks a hop passes up through.
+func _headroom(rise: float) -> bool:
+	var space := get_world_2d().direct_space_state
+	var head := global_position + Vector2(0, -34.0)
+	for dx in [-6.0, 6.0]:
+		var q := PhysicsRayQueryParameters2D.create(head + Vector2(dx, 0), head + Vector2(dx, -rise), 1)
+		if not space.intersect_ray(q).is_empty():
+			return false
+	return true
+
+
+func _reachable_above(floor_y: float) -> bool:
+	var rise: float = global_position.y - floor_y
+	return rise < HOP_RISE and _headroom(maxf(rise, 8.0) + 4.0)
+
+
+# Only drop through a deck when real ground waits between here and the hunter's tier, not a pit or a deeper level.
+func _drop_lands(floor_y: float) -> bool:
+	var hit: Dictionary = world._ray(global_position + Vector2(0, 10.0), Vector2(global_position.x, floor_y + 48.0))
+	return not hit.is_empty() and hit.normal.y < -0.5 and hit.position.y < world._fall_limit(global_position.x) - 24.0
 
 
 func _on_ledge() -> bool:
@@ -346,29 +525,93 @@ func _dodge() -> void:
 		return
 	var me := core_position()
 	for b in world.enemy_bullets.bullets:
+		if b.delay > 0.0:
+			continue
 		var rel: Vector2 = me - b.pos
 		if rel.length_squared() > 8100.0:
 			continue
 		var spd: float = b.vel.length()
-		if spd < 40.0 or b.vel.dot(rel) < 0.85 * spd * rel.length():
+		if spd < 40.0:
+			continue
+		var impact: float = b.vel.dot(rel) / (spd * spd)
+		if impact <= 0.0 or impact > 0.32 or (rel - b.vel * impact).length() > b.radius + 10.0:
 			continue
 		dodge_cd = randf_range(0.7, 1.3)
 		if randf() > 0.65:
 			return
-		if absf(b.vel.y) < absf(b.vel.x) * 0.6 and randf() < 0.6:
+		invuln = maxf(invuln, impact + 0.06)
+		if absf(b.vel.y) < absf(b.vel.x) * 0.6 and randf() < 0.6 and _headroom(96.0):
 			velocity.y = JUMP * 0.8
 		else:
-			dodge_dir = signf(rel.x) if absf(rel.x) > 2.0 else -facing
+			dodge_dir = signf(rel.x - b.vel.x * impact) if absf(rel.x - b.vel.x * impact) > 2.0 else -facing
 			dodge_t = 0.22
 		return
 
 
 func _regroup(h) -> void:
-	var side: float = -travel_dir
-	global_position = h.position + Vector2(side * (20.0 + 14.0 * float(def.slot)), -6.0)
+	global_position = _ground_near(h)
 	velocity = Vector2.ZERO
 	moving = false
+	far_t = 0.0
+	below_t = 0.0
+	stuck_t = 0.0
+	regroup_cd = 1.0
+	set_collision_mask_value(2, true)
+	drop_t = 0.0
+	drop_cd = 0.0
+	climb_t = 0.0
+	hop_kind = ""
+	failed_hops = 0
+	hop_block_t = 0.0
+	reach_t = 0.0
+	raise_t = 0.0
 	world.fx.burst(core_position(), def.color, 18.0)
+
+
+func arrival_point(h) -> Vector2:
+	var start := _ground_near(h)
+	if not h.is_on_floor():
+		return start
+	# Use the regular follow AI for the entrance. Stop scouting at the first gap, wall or gate.
+	var last: Vector2 = h.position
+	for distance in range(12, 229, 12):
+		var p := Vector2(h.position.x - travel_dir * distance, last.y)
+		if p.x < world.region.span.x + 16.0 or p.x > world.region.span.y - 16.0:
+			break
+		if world.lock_state != "" and not world.lock_rect.grow(-16.0).has_point(p):
+			break
+		var hit: Dictionary = world._ray(p + Vector2.UP * 6, p + Vector2.DOWN * 6)
+		if hit.is_empty() or hit.normal.y > -0.8:
+			break
+		p.y = hit.position.y
+		if not world._solid_footing(p) or world._in_rock(p + Vector2.UP * 20):
+			break
+		last = p
+		if distance > spread + 24.0:
+			start = p
+	return start
+
+
+# Solid footing on the hunter's own tier, behind them first; a mid-air or mid-pit hunter anchors to their last safe stand.
+func _ground_near(h) -> Vector2:
+	var anchor: Vector2 = h.position if h.is_on_floor() and world._solid_footing(h.position) else world.safe_pos
+	if world.lock_state != "" and not world.lock_rect.has_point(anchor):
+		anchor = h.position
+	var side: float = -travel_dir
+	var near: float = 20.0 + 14.0 * float(def.slot)
+	for off in [side * near, -side * near, side * (near + 50.0), -side * (near + 50.0), 0.0]:
+		var x: float = anchor.x + off
+		if world.lock_state != "":
+			x = clampf(x, world.lock_rect.position.x + 24.0, world.lock_rect.end.x - 24.0)
+		var hit: Dictionary = world._ray(Vector2(x, anchor.y - 24.0), Vector2(x, anchor.y + 48.0))
+		if hit.is_empty() or hit.normal.y > -0.5:
+			continue
+		var p := Vector2(x, hit.position.y)
+		if world._solid_footing(p) and not world._in_rock(p + Vector2(0, -20)):
+			return p
+	if world.lock_state != "":
+		anchor.x = clampf(anchor.x, world.lock_rect.position.x + 24.0, world.lock_rect.end.x - 24.0)
+	return anchor
 
 
 func _fight(delta: float, h, foe) -> void:
@@ -489,6 +732,10 @@ func _healer(_delta: float, h, foe) -> void:
 			downed_ally.hp = maxf(1.0, downed_ally.max_hp * 0.4)
 			_beam(downed_ally.core_position())
 			bark("revive", true)
+		elif hp <= max_hp * 0.5:
+			skill_cd = 9.0
+			hp = minf(max_hp, hp + 2.0)
+			_beam(core_position())
 		elif h.hearts < h.max_hearts:
 			skill_cd = 14.0
 			world.heal(1, "MEND")
@@ -505,6 +752,8 @@ func _healer(_delta: float, h, foe) -> void:
 		Ctx.audio.sfx("power_up", -8.0, 0.8)
 		bark("ward", true)
 	if ward_t > 0.0:
+		for p in world.enemy_bullets.cancel_circle(core_position(), 44.0):
+			world.fx.spark(p, Color(1, 0.95, 0.6), 1)
 		for p in world.enemy_bullets.cancel_circle(h.core_position(), 78.0):
 			world.fx.spark(p, Color(1, 0.95, 0.6), 1)
 	if foe != null and attack_cd <= 0.0 and core_position().distance_to(foe.global_position) < 520.0:
@@ -538,12 +787,17 @@ func take_hit(amount := 1.0) -> void:
 		return
 	if world.relic("silver_pin"):
 		amount *= 0.7
-	hp -= amount
+	hp = maxf(0.0, hp - amount)
 	invuln = 0.9
 	sprite.flash(1.0, Color(1, 0.3, 0.3))
 	if hp <= 0.0:
 		downed = true
 		revive = 0.0
+		target = null
+		hop_kind = ""
+		for c in world.party:
+			if is_instance_valid(c) and c.raiser == self:
+				c.raiser = null
 		sprite.play("death", true)
 		Ctx.audio.sfx("player_hit", -6.0, 0.8)
 		world.fx.text_pop(core_position() + Vector2(0, -40), "%s IS DOWN" % String(def.short).to_upper(), Color(1, 0.4, 0.4), 1.2)

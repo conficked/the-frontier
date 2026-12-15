@@ -2,16 +2,20 @@ extends "res://campaign/onslaught/cinematic.gd"
 
 const DAWN := Color(1.12, 0.97, 0.82)
 const GHOST := Color(0.72, 0.86, 1.25)
-const FIRE_XS := [8752.0, 7200.0, 5656.0, 4784.0, 3640.0, 2324.0, 1300.0]
-const RELIGHT := [12.0, 14.0, 16.0, 18.0, 20.0, 22.0, 24.0]
-const GARRISON_X := 6680.0
+const RELIGHT := [12.0, 14.0, 16.0, 17.0, 18.0, 19.0, 20.0, 21.0, 22.0, 23.0, 24.0]
+const GARRISON_X := Db.HALVARD_FOOT.x
+const EAST := preload("res://campaign/onslaught/east_road.gd").INSERT_WIDTH
 const POLE_X := 560.0
 const POLE_TOP := 300.0
 
+# The western checkpoints sit on map seams. Stage these fires inside their landscapes.
+const WEST_SITES := {"woodland": 440.0, "causeway": 1620.0, "dusk": 2744.0, "caverns": 3924.0}
+
+var oath_band: Array = []
+var last_order := false
 var dawn := 0.0
 var ash: Array[Dictionary] = []
 var blooms: Array[Dictionary] = []
-var wisps: Array = []
 var pole := false
 var cid := "knight"
 var band_ids: Array = []
@@ -41,9 +45,12 @@ func _init() -> void:
 
 
 func play(w, done: Callable) -> void:
+	if last_order:
+		music_key = w.region.music
+		length = 21.0
 	_prev_mode = w.mode
 	w.mode = "cinematic"
-	for n in [w.actors, w.enemy_bullets, w.player_shots, w.fx, w._pickup_layer, w._mark_layer]:
+	for n in [w.actors, w.enemy_bullets, w.player_shots, w.fx, w._pickup_layer, w._mark_layer, w.art_fx, w.pit_cues]:
 		if n != null:
 			_muted.append({"node": n, "vis": n.visible, "pm": n.process_mode})
 			n.visible = false
@@ -121,9 +128,6 @@ func _tick_extra(delta: float) -> void:
 	for f in shots:
 		if f.lit > 0.5 and _rng.randf() < 0.18:
 			sparks.append({"p": f.pos + Vector2(_rng.randf_range(-8, 8), -30.0 * f.sc * 0.5), "v": Vector2(_rng.randf_range(-12, 12), _rng.randf_range(-90, -40)), "life": 1.1, "col": Color(1.0, 0.7, 0.3)})
-	for w in wisps:
-		if is_instance_valid(w) and w.modulate.a > 0.05 and _rng.randf() < 0.5:
-			sparks.append({"p": w.position + Vector2(_rng.randf_range(-12, 12), _rng.randf_range(-50, 0)), "v": Vector2(_rng.randf_range(-10, 10), _rng.randf_range(-60, -20)), "life": 1.2, "col": Color(0.75, 0.9, 1.0, 0.8)})
 	_fx_node.queue_redraw()
 	_dawn_rect.queue_redraw()
 
@@ -177,7 +181,6 @@ func reset() -> void:
 	clear_cast()
 	ash.clear()
 	blooms.clear()
-	wisps.clear()
 	pole = false
 	embers = 0.0
 	snow = 0.0
@@ -231,6 +234,9 @@ func line(id: String, text: String) -> void:
 
 func _script() -> void:
 	_build_extras()
+	if last_order:
+		_last_order()
+		return
 	var halvard := aid("w_halvard", "m_knight_templar")
 	var watch := [aid("w_aldric", "m_swordsman"), aid("w_corin", "m_archer"), aid("w_watch_knight", "m_knight"), aid("w_watch_soldier", "m_soldier"),
 		aid("w_watch_archer", "m_archer"), aid("w_watch_swordsman", "m_swordsman"), aid("w_watch_lancer", "m_lancer")]
@@ -241,7 +247,7 @@ func _script() -> void:
 		fade = 1.0
 		fade_to(0.0, 1.6)
 		deepwood_end())
-	at(0.3, func(): cam(Vector2(9060, 190), 1.05, 9.4))
+	at(0.3, func(): cam(Vector2(9060 + EAST, 190), 1.05, 9.4))
 	at(2.0, func(): narrate("Pyreheart burns out.", 4.5))
 	for gt in [2.6, 4.1, 5.4]:
 		at(gt, func(): gutter())
@@ -254,6 +260,8 @@ func _script() -> void:
 	at(10.0, func(): cut(func(): road_scene()))
 	at(10.8, func(): narrate("One by one, the fires along the road came back.", 8.5))
 	for i in RELIGHT.size():
+		if i > 0:
+			at(RELIGHT[i] - 0.26, func(): frame_fire(i))
 		at(RELIGHT[i], func(): relight(i))
 	at(24.6, func(): fade_to(1.0, 0.5))
 
@@ -276,11 +284,10 @@ func _script() -> void:
 	at(37.6, func():
 		focus("harl", 2.5, 0.9, 30.0)
 		say("Harl", "Always, sir.", HARL_C, "m_soldier"))
-	at(38.0, func(): tween_self("snow", 0.0, 3.0))
 	at(39.6, func():
 		vanish("ghost", 3.8, 170.0)
 		var gy := ground(GARRISON_X, 200.0)
-		cam(Vector2(GARRISON_X - 30.0, gy - 190.0), 1.5, 4.2)
+		cam(Vector2(GARRISON_X - 30.0, gy - 128.0), 1.5, 4.2)
 		tween_self("dawn", 0.85, 3.5)
 		grade(0.0, DAWN, 0.4, 0.02, 3.5))
 	at(43.2, func(): fade_to(1.0, 0.8))
@@ -361,19 +368,19 @@ func _script() -> void:
 
 
 func deepwood_end() -> void:
-	var px := 9150.0
+	var px := 9150.0 + EAST
 	var p := strip("pyreheart.png", Vector2(px, 300), 2.2, 2)
 	if p != null:
 		p.modulate = Color(1.35, 1.05, 0.9)
 		cast["pyre"] = p
 	embers = 0.55
-	var hx := 8940.0
+	var hx := 8940.0 + EAST
 	actor("hero", hero_id(), Vector2(hx, ground(hx, 0.0)), false, 2.0)
 	for i in band_ids.size():
 		var bx := hx - 40.0 - i * 36.0
 		var a := actor("b_" + String(band_ids[i]), mate_id(band_ids[i]), Vector2(bx, ground(bx, 0.0)), false, 2.0)
 		a.z_index = 5
-	cam(Vector2(9140, 170), 1.55)
+	cam(Vector2(9140 + EAST, 170), 1.55)
 
 
 func gutter() -> void:
@@ -417,24 +424,27 @@ func road_scene() -> void:
 	stage_field()
 	grade(0.0, Color(1.06, 0.95, 0.86), 0.45, 0.02)
 	dawn = 0.55
-	for x in FIRE_XS:
-		var gy := ground(x, -100.0)
-		var f := {"pos": Vector2(x, gy), "lit": 0.0, "sc": 3.6, "node": strip("road_fire_out.png", Vector2(x, gy), 3.6)}
+	for i in Db.ROUTE.size():
+		var region: Dictionary = Db.REGIONS[Db.ROUTE[-1 - i]]
+		var pos: Vector2 = region.fire
+		if WEST_SITES.has(region.id):
+			pos.x = WEST_SITES[region.id]
+			pos.y = ground(pos.x, 200.0)
+		var f := {"pos": pos, "lit": 0.0, "sc": 3.0, "node": strip("road_fire_out.png", pos, 3.0)}
 		if f.node != null:
 			f.node.acc = 99.0
+			f.node.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 			f.node.modulate = Color(0.7, 0.7, 0.75)
 		shots.append(f)
-	cam(Vector2(8930, 250), 0.75)
-	cam_tween = create_tween()
-	var prev := 10.0
-	for i in FIRE_XS.size():
-		var f2: Dictionary = shots[i]
-		cam_tween.tween_property(world.camera, "position", Vector2(f2.pos.x - 150.0, 250.0), RELIGHT[i] - prev).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-		prev = RELIGHT[i]
-	cam_tween.tween_property(world.camera, "position", Vector2(FIRE_XS[6] - 300.0, 230.0), 1.2).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-	var zt := create_tween()
-	zt.tween_interval(10.5)
-	zt.tween_property(world.camera, "zoom", Vector2.ONE * 0.95, 3.2).set_trans(Tween.TRANS_SINE)
+	frame_fire(0)
+
+
+func frame_fire(i: int) -> void:
+	var pos: Vector2 = shots[i].pos
+	var center := Vector2(clampf(pos.x, 400.0, world.extension.world_right() - 400.0), pos.y - 78.0)
+	var duration: float = RELIGHT[i + 1] - RELIGHT[i] if i + 1 < RELIGHT.size() else 1.0
+	cam(center + Vector2(28, 0), 1.22)
+	cam(center, 1.32, duration)
 
 
 func relight(i: int) -> void:
@@ -446,6 +456,7 @@ func relight(i: int) -> void:
 	var meta: Dictionary = _cine_meta().get("road_fire_out.png", {})
 	if not meta.is_empty():
 		var r := Rewind.new()
+		r.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		r.texture = load(CINE + "road_fire_out.png")
 		r.hframes = int(meta.frames)
 		r.count = int(meta.frames)
@@ -461,17 +472,74 @@ func relight(i: int) -> void:
 			if not is_instance_valid(r):
 				return
 			r.queue_free()
-			f.node = strip("road_fire.png", f.pos, float(f.sc)))
+			f.node = strip("road_fire.png", f.pos, float(f.sc))
+			if f.node != null:
+				f.node.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST)
 	create_tween().tween_method(func(v): f.lit = v, 0.0, 1.0, 0.4)
 	for k in 26:
 		sparks.append({"p": f.pos + Vector2(_rng.randf_range(-8, 8), -20), "v": Vector2(_rng.randf_range(-90, 90), _rng.randf_range(-260, -80)), "life": _rng.randf_range(0.8, 1.6), "col": Color(1.0, _rng.randf_range(0.6, 0.9), 0.3)})
 	bloom(f.pos + Vector2(0, -40), 150.0, Color(1.0, 0.75, 0.4), 1.1)
-	sfx("fireball1", -8.0, 0.8 + i * 0.05)
-	sfx("ember_wake", -14.0, 1.4 + i * 0.05)
+	sfx("fireball1", -8.0, 0.8 + i * 0.03)
+	sfx("ember_wake", -14.0, 1.4 + i * 0.03)
 	flash_col = Color(1.0, 0.8, 0.5)
 	flash = 0.16 + (0.14 if i == RELIGHT.size() - 1 else 0.0)
 	shake(2.0 + (2.0 if i == RELIGHT.size() - 1 else 0.0))
 	dawn = minf(0.8, dawn + 0.03)
+
+
+func actor(key: String, id: String, pos: Vector2, left := false, sc := 2.0) -> Node2D:
+	var a := super(key, id, pos, left, sc)
+	a.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	return a
+
+
+func _kneeling_captain() -> void:
+	var h := actor("halvard", Db.APEX.winter_apex.actor, Db.HALVARD_FOOT, true, Db.HALVARD_SCALE)
+	h.kneel_at_oath()
+
+
+func _last_order() -> void:
+	var x := GARRISON_X
+	var gy := ground(x, 200.0)
+	var speaker := "harl" if oath_band.has("harl") else (String(oath_band[0]) if not oath_band.is_empty() else "")
+	grade(0.0, Color(0.82, 0.92, 1.1), 0.55, 0.03)
+	bars = 1.0
+	fade = 1.0
+	_kneeling_captain()
+	var hx := x - 85.0
+	actor("hero", hero_id(), Vector2(hx, ground(hx, 200.0)), false, 2.7)
+	var row: Array = oath_band.duplicate()
+	if speaker != "":
+		row.erase(speaker)
+		row.push_front(speaker)
+	for i in row.size():
+		var bx := hx - 58.0 * (i + 1)
+		actor(row[i], mate_id(row[i]), Vector2(bx, ground(bx, 200.0)), false, 2.4)
+	cam(Vector2(x - 106.0, gy - 51.0), 2.0)
+	fade_to(0.0, 0.55)
+	var voice := Color("#99dfff")
+	var helm: String = Db.APEX.winter_apex.actor
+	at(0.65, func():
+		focus("halvard", 2.65, 2.6, -45.0)
+		say("Sir Halvard", "I know those colours. How many made it home?", voice, helm))
+	at(4.8, func():
+		focus(speaker if speaker != "" else "hero", 2.55, 1.0, 42.0)
+		if speaker == "":
+			say("Hunter", "None, sir. We came for you.", GOLD, hero_id())
+		else:
+			line(speaker, "None, sir. I kept the fires lit." if speaker == "harl" else "None, sir. We came for you."))
+	at(8.3, func():
+		focus("halvard", 2.7, 1.4, -50.0)
+		say("Sir Halvard", "Then fight on. Stop Pyreheart. Be relentless.", voice, helm))
+	at(12.5, func():
+		say("Sir Halvard", "Move with hatred and violence, avenge those who have fallen.", voice, helm))
+	at(17.5, func():
+		cam(Vector2(x - 106.0, gy - 51.0), 2.0, 2.4)
+		if speaker == "harl":
+			line(speaker, "I'll come back for you, sir.")
+		else:
+			say("Hunter", "We'll be back, Captain.", GOLD, hero_id()))
+	at(20.45, func(): fade_to(1.0, 0.55))
 
 
 func garrison_scene() -> void:
@@ -480,11 +548,7 @@ func garrison_scene() -> void:
 	var gy := ground(x, 200.0)
 	grade(0.0, Color(0.82, 0.92, 1.1), 0.55, 0.03)
 	dawn = 0.15
-	snow = 0.8
-	var h := actor("halvard", "m_knight_templar", Vector2(x, gy), true, 2.4)
-	h.play("idle", true, 0.0)
-	h.modulate = Color(0.7, 0.88, 1.25)
-	h.set_outline(Color(0.9, 0.97, 1.0, 0.5))
+	_kneeling_captain()
 	var hx := x - 150.0
 	actor("harl", "m_soldier", Vector2(hx, ground(hx, 200.0)), false, 2.0)
 	var px := x - 180.0
@@ -499,11 +563,7 @@ func thaw() -> void:
 	if h == null:
 		return
 	create_tween().tween_property(h, "modulate", Color(1, 1, 1), 5.0).set_trans(Tween.TRANS_SINE)
-	later(4.6, func():
-		if is_instance_valid(h):
-			h.set_outline(Color(0, 0, 0, 0)))
 	grade(0.0, Color(1.0, 0.95, 0.92), 0.5, 0.02, 6.0)
-	tween_self("snow", 0.3, 6.0)
 	tween_self("dawn", 0.4, 6.0)
 
 
@@ -511,8 +571,6 @@ func frost_crack() -> void:
 	var h: Node2D = cast.get("halvard")
 	if h == null:
 		return
-	for i in 18:
-		sparks.append({"p": h.position + Vector2(_rng.randf_range(-18, 18), _rng.randf_range(-70, -4)), "v": Vector2(_rng.randf_range(-70, 70), _rng.randf_range(-90, 20)), "life": 1.2, "col": Color(0.82, 0.95, 1.0)})
 	h.flash(0.45, Color(0.85, 0.95, 1.0), 3.0)
 	sfx("frost_crack", -10.0, _rng.randf_range(1.1, 1.35))
 	shake(1.5)
@@ -523,9 +581,8 @@ func halvard_rises(ghost_id: String) -> void:
 	if h == null:
 		return
 	var g := ghost("ghost", ghost_id, h.position + Vector2(0, -4), true, 0.6, 1.0)
-	g.scale = Vector2.ONE * 1.1
 	g.z_index = 7
-	wisps.append(g)
+	g.set_outline(Color.TRANSPARENT)
 	h.play("death")
 	create_tween().tween_property(h, "modulate", Color(0.75, 0.75, 0.8), 2.0)
 	bloom(h.position + Vector2(0, -40), 90.0, Color(0.75, 0.9, 1.0), 1.4)

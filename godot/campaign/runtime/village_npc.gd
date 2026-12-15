@@ -11,6 +11,7 @@ var presentation := Node2D.new()
 var frame_offsets := {}
 var scout_stop := 0.0
 var scout_wait := 1.3
+var drilling := false
 var scout_enabled := false
 var player_near := false
 var work_wait := 2.4
@@ -80,7 +81,9 @@ func notice(player_position: Vector2, available: bool) -> void:
 	var offset := player_position - station_position()
 	player_near = offset.length_squared() < 150.0 * 150.0
 	scout_enabled = identity.anchor in ["scout", "watch"]
-	if sprite.animation == "split":
+	if drilling:
+		scout_enabled = false
+	elif sprite.animation == "split":
 		sprite.flip_h = false
 	elif player_near and absf(offset.x) > 4.0:
 		sprite.flip_h = offset.x < 0.0
@@ -91,6 +94,8 @@ func notice(player_position: Vector2, available: bool) -> void:
 	nameplate.modulate = Color("#f0d3a0") if available else Color.WHITE
 
 func _process(delta: float) -> void:
+	if drilling:
+		return
 	if identity.anchor == "woodcutter" and not player_near and sprite.animation != "split":
 		work_wait -= delta
 		if work_wait <= 0.0:

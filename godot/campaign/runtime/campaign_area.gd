@@ -15,6 +15,7 @@ const TOWNSFOLK := [
 		"portrait": Rect2(44, 36, 16, 16)},
 ]
 const WIDTH := 2200.0
+var street_width := WIDTH
 const FLOOR_Y := 480.0
 const DEPARTURE := Vector2(1040,480)
 const TALK_RADIUS := 54.0
@@ -74,6 +75,8 @@ func nearest_villager(player: Node2D) -> Node2D:
 	var nearest: Node2D
 	var radius_squared := TALK_RADIUS * TALK_RADIUS
 	for npc in villagers:
+		if not npc.visible:
+			continue
 		var distance: float = npc.station_position().distance_squared_to(player.global_position)
 		if distance < radius_squared:
 			radius_squared = distance
@@ -256,7 +259,7 @@ func body(rect: Rect2, parent: Node, one_way := false) -> void:
 	parent.add_child(solid)
 func terrain(rect: Rect2, one_way := false) -> void:
 	surfaces.append(rect)
-	if rect.position.y != FLOOR_Y or rect.size.x != WIDTH: body(rect,self,one_way)
+	if rect.position.y != FLOOR_Y or rect.size.x != street_width: body(rect,self,one_way)
 	# A separately authored horizontal tile surface, never a whole backdrop collider.
 	if one_way:
 		sprite(WOOD+"MainLevBuild.png",Rect2(256,380,128,48),Vector2(rect.position.x,rect.position.y-5),rect.size.x/128,-2)
@@ -290,25 +293,34 @@ func signpost(at: Vector2, text: String, name_text := "") -> void:
 	label.add_theme_color_override("font_shadow_color",Color.BLACK)
 	label.add_theme_constant_override("shadow_offset_y",2)
 	node.add_child(label)
-func tree(at: Vector2, dark: bool, factor: float, depth: int) -> void:
+func tree(at: Vector2, dark: bool, factor: float, depth: int) -> Sprite2D:
 	var size := Vector2(192,288) if dark else Vector2(256,320)
 	var path := WOOD+"anim/"+("tree_dark2.png" if dark else "tree_bright1.png")
-	sprite(path,Rect2(Vector2.ZERO,size),at-Vector2(size.x*factor/2,size.y*factor),factor,depth)
+	return sprite(path,Rect2(Vector2.ZERO,size),at-Vector2(size.x*factor/2,size.y*factor),factor,depth)
 func _ready() -> void:
 	texture_filter = TEXTURE_FILTER_NEAREST
 	# Day sky / distant trunks / woodland haze are separate retained layers.
 	for i in range(1,4):
-		for x in [0,853,1706]:
+		for x in range(0, int(street_width), 853):
 			var art := sprite(WOOD+"background/background_day%d.png"%i,Rect2(0,0,640,480),Vector2(x,-80),4.0/3,-40+i)
 			if i == 3: art.modulate.a = 0.6
 	var containment := Node2D.new()
 	containment.name = "Containment"
 	add_child(containment)
-	for rect in [Rect2(0,480,WIDTH,80),Rect2(-20,-80,20,640),Rect2(WIDTH,-80,20,640),Rect2(0,-100,WIDTH,20)]: body(rect,containment)
-	terrain(Rect2(0,480,WIDTH,80))
+	for rect in [Rect2(0,480,street_width,80),Rect2(-20,-80,20,640),Rect2(street_width,-80,20,640),Rect2(0,-100,street_width,20)]: body(rect,containment)
+	terrain(Rect2(0,480,street_width,80))
 	village()
 func village() -> void:
-	for x in [80,480,820,1100,1660,2060]: tree(Vector2(x,480),true,1.4,-20)
+	if street_width == WIDTH:
+		for x in [80,480,820,1100,1660,2060]:
+			tree(Vector2(x,480),true,1.4,-20)
+	else:
+		for t in [[390, true, 1.07], [740, false, 0.77], [829, true, 1.23],
+				[1460, false, 1.12], [1685, true, 0.81], [2310, false, 1.25],
+				[3075, true, 0.98], [3187, false, 0.67], [3850, true, 1.18], [4290, false, 0.85]]:
+			var crown := tree(Vector2(t[0], FLOOR_Y), t[1], t[2], -20)
+			crown.flip_h = t[0] in [829, 1460, 3187, 3850]
+			crown.modulate = Color.WHITE if t[1] else Color("#c2cfbb")
 	sprite(VILLAGE+"VP2_Main.png",Rect2(0,0,392,192),Vector2(240,211.2),1.4,-10,"RefugeSmithy")
 	sprite(VILLAGE+"VP2_Main.png",Rect2(0,216,128,72),Vector2(740,379.2),1.4,-9,"ScoutStall")
 	sprite(VILLAGE+"VP2_Main.png",Rect2(264,200,160,88),Vector2(1150,356.8),1.4,-9,"QuartermasterStall")

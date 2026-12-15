@@ -68,8 +68,14 @@ func slash_line(a: Vector2, b: Vector2, color: Color) -> void:
 	lines.append({"a": a, "b": b, "age": 0.0, "life": 0.3, "color": color, "w": 14.0})
 
 
-func telegraph(a: Vector2, b: Vector2, life: float, color: Color) -> void:
-	lines.append({"a": a, "b": b, "age": 0.0, "life": life, "color": color, "w": 3.0, "warn": true})
+func telegraph(a: Vector2, b: Vector2, life: float, color: Color, owner: Object = null) -> void:
+	lines.append({"a": a, "b": b, "age": 0.0, "life": life, "color": color, "w": 3.0, "warn": true, "owner": owner})
+
+
+func clear_telegraphs(owner: Object) -> void:
+	for i in range(lines.size() - 1, -1, -1):
+		if lines[i].get("owner") == owner:
+			lines.remove_at(i)
 
 
 func anim_fx(pos: Vector2, id: String, scale_f := 2.0, flip := false) -> void:

@@ -62,6 +62,7 @@ var flash_col := Color.WHITE
 var stamp := ""
 var stamp_t := -1.0
 var skip_hold := 0.0
+var wait_attack_release := false
 
 var _grade_layer: CanvasLayer
 var _grade: ShaderMaterial
@@ -105,8 +106,7 @@ func play(w, done: Callable) -> void:
 	_grade_layer.layer = 21
 	add_child(_grade_layer)
 	var rect := ColorRect.new()
-	rect.set_anchors_preset(Control.PRESET_FULL_RECT)
-	rect.size = Vector2(960, 540)
+	rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var sh := Shader.new()
 	sh.code = GRADE_SHADER
@@ -170,7 +170,11 @@ func _process(delta: float) -> void:
 	shake_amt = maxf(0.0, shake_amt - delta * 10.0)
 	world.camera.offset = Vector2(_rng.randf_range(-1, 1), _rng.randf_range(-1, 1)) * shake_amt
 	_grade.set_shader_parameter("time", t)
-	var held := Input.is_action_pressed("pause") or Input.is_action_pressed("interact") or Input.is_action_pressed("ui_accept") or Input.is_action_pressed("attack")
+	if not Input.is_action_pressed("attack"):
+		wait_attack_release = false
+	var held := Input.is_action_pressed("pause") or Input.is_action_pressed("interact") or Input.is_action_pressed("ui_accept")
+	held = held or (not wait_attack_release and Input.is_action_pressed("attack"))
+	held = held or world.touch.holding_skip()
 	skip_hold = skip_hold + delta if held else maxf(0.0, skip_hold - delta * 2.0)
 	if skip_hold > 0.9:
 		finish()
@@ -514,7 +518,7 @@ func _paint() -> void:
 		if title_sub != "":
 			c.draw_string(font, Vector2(0, 350), title_sub, HORIZONTAL_ALIGNMENT_CENTER, 960, 12, Color(1.0, 0.55, 0.35, title_a))
 	var hint_a := 0.35 + skip_hold
-	var hint := "HOLD  ENTER / E / START  TO SKIP"
+	var hint := "TOUCH AND HOLD TO SKIP" if world.touch.active else "HOLD  ENTER / E / START  TO SKIP"
 	c.draw_string(font, Vector2(600, 532), hint, HORIZONTAL_ALIGNMENT_RIGHT, 350, 8, Color(0.8, 0.75, 0.65, minf(1.0, hint_a)))
 	if skip_hold > 0.0:
 		c.draw_rect(Rect2(830, 520, 120.0 * clampf(skip_hold / 0.9, 0.0, 1.0), 2), Color(1.0, 0.8, 0.5))
@@ -1016,7 +1020,7 @@ func _kill(g: Dictionary) -> void:
 	a.play("death", true)
 	a.flash(1.0, Color(1, 0.3, 0.3))
 	hit_sparks(a.position + Vector2(0, -26), Color(0.7, 0.12, 0.12))
-	var tw := create_tween()
+	var tw := a.create_tween()
 	tw.tween_interval(1.6)
 	tw.tween_property(a, "modulate:a", 0.0, 0.8)
 	tw.tween_callback(func():
@@ -1026,7 +1030,7 @@ func _kill(g: Dictionary) -> void:
 
 
 func gorrak_charge() -> void:
-	var a := actor("gorrak", "m_orc_rider", on_lane(lane_x1), true, 3.0)
+	var a := actor("gorrak", Db.APEX.river_apex.actor, on_lane(lane_x1), true, 3.0)
 	a.z_index = 7
 	walk("gorrak", -300.0, true, 1950.0)
 	sfx("charge" if Ctx.assets.has_sfx("charge") else "boss_warn", -4.0, 0.8)

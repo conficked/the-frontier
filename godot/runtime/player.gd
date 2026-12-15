@@ -15,6 +15,11 @@ const ATTACK_WINDOW_START := 9.0 / 60
 const ATTACK_WINDOW_END := 17.0 / 60
 const ATTACK_DURATION := 17.0 / 60
 const INVULNERABILITY := 48.0 / 60
+const COYOTE_TIME := 0.1
+const JUMP_BUFFER := 0.13
+const JUMP_CUT := 0.45
+const HURT_FRICTION := 900.0
+const HURT_ROLL_CANCEL := 0.08
 
 var swing_sizes := [Vector2(82, 76), Vector2(82, 76), Vector2(82, 76)]
 var contact_frames := [2, 1, 3]
@@ -27,6 +32,13 @@ var mobility_timer := 0.0
 var rushing := false
 var attack_serial := 0
 var movement_factor := 1.0
+var mobile_attacks := false
+# Opt-in platforming feel: coyote, buffered/variable jumps, knockback that survives hurt.
+var responsive := false
+var hurt_time := 0.27
+var coyote_t := 0.0
+var jump_buffer_t := 0.0
+var jump_rising := false
 var climbing := false
 var drop_timer := 0.0
 var facing := 1.0
@@ -62,11 +74,27 @@ func load_frames() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if suspended: return
-	if event.is_action_pressed("jump") and is_on_floor() and not dead and state != "attack":
+	if responsive:
+		if event.is_action_pressed("jump"):
+			jump_buffer_t = JUMP_BUFFER
+			try_jump()
+		elif event.is_action_released("jump") and jump_rising and velocity.y < 0.0:
+			velocity.y *= JUMP_CUT
+			jump_rising = false
+	elif event.is_action_pressed("jump") and is_on_floor() and not dead and (state != "attack" or mobile_attacks):
 		velocity.y = JUMP_VELOCITY
 	if event.is_action_pressed("roll"): roll()
 	if event.is_action_pressed("attack"):
 		attack()
+
+func try_jump() -> bool:
+	if dead or climbing or (state == "attack" and not mobile_attacks) or not (is_on_floor() or coyote_t > 0.0):
+		return false
+	velocity.y = JUMP_VELOCITY
+	coyote_t = 0.0
+	jump_buffer_t = 0.0
+	jump_rising = true
+	return true
 
 func try_drop(event: InputEvent) -> bool:
 	# Shared input must not call this. Expedition still jumps at y >= 560.
@@ -114,6 +142,9 @@ func retry() -> void:
 	dead = false
 	invulnerable = 0.0
 	velocity = Vector2.ZERO
+	coyote_t = 0.0
+	jump_buffer_t = 0.0
+	jump_rising = false
 	combo_buffer = false
 	combo_timer = 0
 	mobility_timer = 0
@@ -127,6 +158,9 @@ func set_animation(next: String, restart: bool = false) -> void:
 	if state != next or restart:
 		state = next
 		state_time = 0.0
+
+func movement_locked() -> bool:
+	return state == "hurt" or (state == "attack" and not mobile_attacks)
 
 func _physics_process(delta: float) -> void:
 	if suspended: return
@@ -153,7 +187,9 @@ func _physics_process(delta: float) -> void:
 		if rushing:
 			strike_opened.emit(Rect2(-48,-70,96,76),35,0)
 		if mobility_timer == 0: rushing = false
-	elif state in ["attack","hurt"]:
+	elif responsive and state == "hurt":
+		velocity.x = move_toward(velocity.x, 0.0, HURT_FRICTION * delta)
+	elif movement_locked():
 		velocity.x = 0
 	else:
 		velocity.x = axis * MOVE_SPEED * movement_factor
@@ -162,6 +198,17 @@ func _physics_process(delta: float) -> void:
 	if climbing:
 		velocity.y = 0
 	else:
+		if responsive:
+			if is_on_floor() and velocity.y >= 0.0:
+				coyote_t = COYOTE_TIME
+				jump_rising = false
+			else:
+				coyote_t = maxf(0.0, coyote_t - delta)
+			jump_buffer_t = maxf(0.0, jump_buffer_t - delta)
+			if jump_buffer_t > 0.0 and try_jump() and has_signal("jumped"):
+				emit_signal("jumped")
+			if velocity.y >= 0.0:
+				jump_rising = false
 		velocity.y = minf(960,velocity.y + GRAVITY * delta)
 	move_and_slide()
 	if state == "attack":
@@ -179,7 +226,7 @@ func _physics_process(delta: float) -> void:
 				attack()
 	elif mobility_timer > 0:
 		state = "block" if rushing else "roll"
-	elif state == "hurt" and state_time >= 0.27:
+	elif state == "hurt" and state_time >= hurt_time:
 		state = "idle"
 	elif state != "hurt":
 		if not is_on_floor():
@@ -218,7 +265,8 @@ func secondary() -> bool:
 	return true
 
 func roll() -> bool:
-	if suspended or dead or state in ["attack","hurt"] or mobility_timer > 0 or roll_cooldown > 0: return false
+	var hurt_locked := state == "hurt" and not (responsive and state_time >= HURT_ROLL_CANCEL)
+	if suspended or dead or state == "attack" or hurt_locked or mobility_timer > 0 or roll_cooldown > 0: return false
 	roll_cooldown = 90.0/60
 	mobility_timer = 14.0/60
 	invulnerable = maxf(invulnerable,18.0/60)
